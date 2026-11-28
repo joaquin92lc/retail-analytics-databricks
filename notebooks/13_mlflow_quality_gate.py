@@ -383,4 +383,3 @@ print("=" * 60)
 # MAGIC controla automáticamente su promoción en Model Registry.
 
 # COMMAND ----------
-
