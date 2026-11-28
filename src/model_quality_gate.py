@@ -62,16 +62,26 @@ def validate_model(wape, rmse):
         if value < 0:
             raise ValueError(f"{name} no puede ser negativo")
 
-    # 3. Comprobar los límites permitidos.
+    # 3. Acumular los incumplimientos de calidad.
+    violations = []
+
+    # Validar el umbral de WAPE.
     if wape > MAX_WAPE:
-        raise ModelQualityError(
-            f"WAPE supera el límite: {wape}%"
+        violations.append(
+            f"WAPE supera el límite: {wape:.2f}% > {MAX_WAPE:.2f}%"
         )
 
+    # Validar el umbral de RMSE.
     if rmse > MAX_RMSE:
-        raise ModelQualityError(
-            f"RMSE supera el límite: {rmse}"
+        violations.append(
+            f"RMSE supera el límite: {rmse:.2f} > {MAX_RMSE:.2f}"
         )
 
-    # 4. Modelo aprobado.
+    # 4. Comunicar todos los incumplimientos detectados.
+    if violations:
+        raise ModelQualityError(
+            "\n".join(violations)
+        )
+
+    # 5. Modelo aprobado.
     return True

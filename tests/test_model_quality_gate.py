@@ -1,7 +1,10 @@
 
 import pytest
 
-from src.model_quality_gate import validate_model
+from src.model_quality_gate import (
+    validate_model,
+    ModelQualityError,
+)
 
 
 # Test 1: modelo que cumple los requisitos
@@ -31,3 +34,16 @@ def test_missing_metric():
 def test_nan_metric():
     with pytest.raises(ValueError):
         validate_model(float("nan"), 2000)
+
+# Test 6: múltiples incumplimientos de calidad
+def test_multiple_quality_violations():
+
+    with pytest.raises(ModelQualityError) as exc_info:
+        validate_model(25.0, 3000.0)
+
+    # Recuperar el mensaje de la excepción.
+    message = str(exc_info.value)
+
+    # Comprobar que se comunican ambos incumplimientos.
+    assert "WAPE" in message
+    assert "RMSE" in message

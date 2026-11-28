@@ -1,7 +1,7 @@
 
 import pytest
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from src.mlflow_quality_gate import validate_mlflow_run_by_id
 from src.mlflow_quality_gate import evaluate_mlflow_run
 from src.model_quality_gate import ModelQualityError
@@ -119,14 +119,37 @@ def test_evaluate_mlflow_run_not_found():
     assert result["status"] == "ERROR"
     assert "Run ID no encontrado" in result["reason"]
 
-    # TEST 10: Clasificar por tipo de excepción, no por mensaje.
+# TEST 10: Clasificar por tipo de excepción, no por mensaje.
 def test_rejection_independent_of_error_message():
+
     client = MagicMock()
+    client.get_run.return_value = create_mock_run(25.0, 2000.0)
 
-    client.get_run.side_effect = ModelQualityError(
-        "El modelo no cumple la política de calidad"
-    )
-
-    result = evaluate_mlflow_run("run_123", client)
+    # Simular un incumplimiento durante la validación.
+    with patch(
+        "src.mlflow_quality_gate.validate_model",
+        side_effect=ModelQualityError(
+            "El modelo no cumple la política de calidad"
+        )
+    ):
+        result = evaluate_mlflow_run("run_123", client)
 
     assert result["status"] == "REJECTED"
+
+# TEST 11: Modelo rechazado por múltiples incumplimientos.
+def test_evaluate_mlflow_multiple_violations():
+
+    client = MagicMock()
+
+    client.get_run.return_value = create_mock_run(
+        wape=25.0,
+        rmse=3000.0
+    )
+
+    # Ejecutar la evaluación.
+    result = evaluate_mlflow_run("run_123", client)
+
+    # Comprobar el estado y los incumplimientos.
+    assert result["status"] == "REJECTED"
+    assert "WAPE" in result["reason"]
+    assert "RMSE" in result["reason"]
